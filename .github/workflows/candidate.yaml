@@ -27,9 +27,6 @@ jobs:
     name: Foreman Installation (candidate)
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    env:
-      HELM_IMAGE_REPOSITORY: ${{ inputs.image_repository || 'ghcr.io/log0u7/foreman' }}
-      HELM_IMAGE_TAG: ${{ inputs.image_tag || steps.image_tag.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Resolve latest released image tag
@@ -58,6 +55,9 @@ jobs:
         run: sudo --preserve-env=PATH make setup-kind
       - name: Test Foreman installation
         run: sudo --preserve-env=PATH,HELM_IMAGE_REPOSITORY,HELM_IMAGE_TAG make test
+        env:
+          HELM_IMAGE_REPOSITORY: ${{ inputs.image_repository || 'ghcr.io/log0u7/foreman' }}
+          HELM_IMAGE_TAG: ${{ inputs.image_tag || steps.image_tag.outputs.tag }}
       - name: Installation diagnostics
         if: failure()
         run: sudo --preserve-env=PATH make diagnostics
