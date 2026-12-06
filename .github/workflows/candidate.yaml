@@ -13,9 +13,9 @@ on:
         default: ghcr.io/log0u7/foreman
       image_tag:
         description: Image tag to test
-        required: true
+        required: false
   schedule:
-    # Nightly: validate the GHCR latest mirror against the chart head.
+    # Nightly: validate the newest released GHCR image against the chart head.
     - cron: '30 2 * * *'
 
 permissions:
@@ -29,9 +29,18 @@ jobs:
     timeout-minutes: 35
     env:
       HELM_IMAGE_REPOSITORY: ${{ inputs.image_repository || 'ghcr.io/log0u7/foreman' }}
-      HELM_IMAGE_TAG: ${{ inputs.image_tag || 'latest' }}
+      HELM_IMAGE_TAG: ${{ inputs.image_tag || steps.image_tag.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Resolve latest released image tag
+        id: image_tag
+        if: ${{ inputs.image_tag == '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh api "user/packages/container/foreman/versions?per_page=10" --jq '[.[].metadata.container.tags[]] | first')"
+          echo "Resolving to: $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: azure/setup-helm@bf6a7d304bc2fdb57e0331155b7ebf2c504acf0a # v4
         with:
           version: v4.3.0
